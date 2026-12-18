@@ -4,6 +4,12 @@
 
 > Looking for a free alternative to Paste, Maccy, or Alfred's clipboard history? ClipHistory is a small, fast, MIT-licensed macOS clipboard manager you can read, build and modify yourself.
 
+<p align="center">
+  <img src="docs/cliphistory-popup.png" alt="ClipHistory clipboard history popup with search, text and image items" width="420">
+  &nbsp;&nbsp;
+  <img src="docs/cliphistory-settings.png" alt="ClipHistory settings window with customizable global keyboard shortcut" width="420">
+</p>
+
 ## Features
 
 - **Clipboard history** - automatically records everything you copy (text and images)
