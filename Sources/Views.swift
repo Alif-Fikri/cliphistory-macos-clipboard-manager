@@ -157,7 +157,6 @@ struct SettingsView: View {
     @State private var monitor: Any?
     @State private var maxItems = ClipStore.shared.maxItems
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var trusted = AXIsProcessTrusted()
     @State private var confirmClear = false
 
     var body: some View {
@@ -187,30 +186,10 @@ struct SettingsView: View {
                         do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
                         catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
                     }
-                HStack {
-                    Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(trusted ? .green : .orange)
-                    Text(trusted ? "Auto-paste enabled" : "Auto-paste needs Accessibility permission")
-                    Spacer()
-                    if !trusted {
-                        Button("Grant access") {
-                            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-                            _ = AXIsProcessTrustedWithOptions(opts)
-                        }
-                    }
-                }
-                if !trusted {
-                    Text("Without it, the item is still copied to your clipboard — just press ⌘V yourself.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 430)
-        .onAppear { trusted = AXIsProcessTrusted() }
-        .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
-            trusted = AXIsProcessTrusted()
-        }
+        .frame(width: 460, height: 340)
     }
 
     private func toggleRecording() {
