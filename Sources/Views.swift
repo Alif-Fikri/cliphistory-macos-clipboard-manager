@@ -190,6 +190,7 @@ struct SettingsView: View {
     @State private var maxItems = ClipStore.shared.maxItems
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var confirmClear = false
+    @FocusState private var limitFocused: Bool
 
     private var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -236,7 +237,8 @@ struct SettingsView: View {
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .frame(width: 64)
-                        .onSubmit { maxItems = min(max(maxItems, 20), 2000) }
+                        .focused($limitFocused)
+                        .onSubmit { maxItems = min(max(maxItems, 20), 2000); limitFocused = false }
                     Text("items").foregroundStyle(.secondary)
                     Stepper("", value: $maxItems, in: 20...2000, step: 20)
                         .labelsHidden()
@@ -281,6 +283,9 @@ struct SettingsView: View {
         }
         .padding(22)
         .frame(width: 480)
+        .contentShape(Rectangle())
+        .onTapGesture { limitFocused = false }
+        .onAppear { DispatchQueue.main.async { limitFocused = false } }
     }
 
     private var header: some View {
