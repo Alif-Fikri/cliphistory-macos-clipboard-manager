@@ -71,15 +71,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func rebuildMenu() {
         let menu = NSMenu()
-        let show = NSMenuItem(title: "Tampilkan riwayat   \(Prefs.shared.display)", action: #selector(showPanelAction), keyEquivalent: "")
+        let show = NSMenuItem(title: "Show History   \(Prefs.shared.display)", action: #selector(showPanelAction), keyEquivalent: "")
         show.target = self
         menu.addItem(show)
         menu.addItem(.separator())
-        let settings = NSMenuItem(title: "Pengaturan…", action: #selector(openSettings), keyEquivalent: ",")
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Keluar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
     }
 
@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if recording { self?.hotKey.unregister() } else { self?.registerHotKey() }
             })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = "ClipHistory — Pengaturan"
+            w.title = "ClipHistory Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()

@@ -42,7 +42,7 @@ This compiles the app with `swiftc`, signs it ad-hoc, copies it to `/Application
 
 ### Change the shortcut
 
-Menu bar icon → **Pengaturan… (Settings)** → click the shortcut button → press your new key combination (it must include at least one of `⌘`, `⌃` or `⌥`).
+Menu bar icon → **Settings…** → click the shortcut button → press your new key combination (it must include at least one of `⌘`, `⌃` or `⌥`).
 
 ### Enable auto-paste
 
@@ -65,7 +65,7 @@ build.sh         # builds, signs and (optionally) installs the .app
 
 ## Contributing
 
-Issues and pull requests are welcome. Ideas: app icon, notarized release builds, rich-text/file support, Intel (x86_64) build, localization (the UI is currently Indonesian).
+Issues and pull requests are welcome. Ideas: app icon, notarized release builds, rich-text/file support, Intel (x86_64) build, localization.
 
 ## License
 

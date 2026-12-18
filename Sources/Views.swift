@@ -24,7 +24,7 @@ struct PopupView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Cari riwayat clipboard…", text: $query)
+                TextField("Search clipboard history…", text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 15))
                     .focused($searchFocused)
@@ -38,7 +38,7 @@ struct PopupView: View {
 
             if filtered.isEmpty {
                 Spacer()
-                Text(store.items.isEmpty ? "Belum ada yang di-copy" : "Tidak ada hasil")
+                Text(store.items.isEmpty ? "Nothing copied yet" : "No results")
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
@@ -51,8 +51,8 @@ struct PopupView: View {
                                     .contentShape(Rectangle())
                                     .onTapGesture { onChoose(item) }
                                     .contextMenu {
-                                        Button(item.pinned ? "Lepas pin" : "Pin") { store.togglePin(item) }
-                                        Button("Hapus", role: .destructive) { store.delete(item) }
+                                        Button(item.pinned ? "Unpin" : "Pin") { store.togglePin(item) }
+                                        Button("Delete", role: .destructive) { store.delete(item) }
                                     }
                             }
                         }
@@ -66,11 +66,11 @@ struct PopupView: View {
 
             Divider()
             HStack(spacing: 14) {
-                Text("↑↓ pilih").font(.caption).foregroundStyle(.secondary)
-                Text("↩ tempel").font(.caption).foregroundStyle(.secondary)
-                Text("esc tutup").font(.caption).foregroundStyle(.secondary)
+                Text("↑↓ select").font(.caption).foregroundStyle(.secondary)
+                Text("↩ paste").font(.caption).foregroundStyle(.secondary)
+                Text("esc close").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text("\(store.items.count) item").font(.caption).foregroundStyle(.secondary)
+                Text("\(store.items.count) items").font(.caption).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 12).padding(.vertical, 7)
         }
@@ -98,6 +98,11 @@ struct PopupView: View {
     }
 
     struct Row: View {
+        static let relative: RelativeDateTimeFormatter = {
+            let f = RelativeDateTimeFormatter()
+            f.locale = Locale(identifier: "en_US")
+            return f
+        }()
         let item: ClipItem
         let selected: Bool
 
@@ -113,10 +118,10 @@ struct PopupView: View {
                         .foregroundStyle(.secondary).frame(width: 20)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.kind == .image ? "Gambar" : (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+                    Text(item.kind == .image ? "Image" : (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
                         .lineLimit(2)
                         .font(.system(size: 13))
-                    Text([item.sourceApp, RelativeDateTimeFormatter().localizedString(for: item.date, relativeTo: Date())]
+                    Text([item.sourceApp, Row.relative.localizedString(for: item.date, relativeTo: Date())]
                         .compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -148,25 +153,25 @@ struct SettingsView: View {
         Form {
             Section("Shortcut") {
                 HStack {
-                    Text("Buka riwayat clipboard")
+                    Text("Open clipboard history")
                     Spacer()
-                    Button(recording ? "Tekan kombinasi tombol… (esc batal)" : prefs.display) { toggleRecording() }
+                    Button(recording ? "Press new shortcut… (esc to cancel)" : prefs.display) { toggleRecording() }
                         .frame(minWidth: 180)
                 }
-                Text("Pakai minimal satu tombol ⌘, ⌃, atau ⌥.").font(.caption).foregroundStyle(.secondary)
+                Text("Must include at least one of ⌘, ⌃ or ⌥.").font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Riwayat") {
-                Stepper("Simpan maksimal \(maxItems) item", value: $maxItems, in: 20...2000, step: 20)
+            Section("History") {
+                Stepper("Keep up to \(maxItems) items", value: $maxItems, in: 20...2000, step: 20)
                     .onChange(of: maxItems) { _, v in UserDefaults.standard.set(v, forKey: "maxItems") }
-                Button("Hapus semua riwayat (pin tetap)…", role: .destructive) { confirmClear = true }
-                    .confirmationDialog("Hapus semua riwayat?", isPresented: $confirmClear) {
-                        Button("Hapus", role: .destructive) { ClipStore.shared.clearAll() }
+                Button("Clear all history (keeps pinned)…", role: .destructive) { confirmClear = true }
+                    .confirmationDialog("Clear all history?", isPresented: $confirmClear) {
+                        Button("Clear", role: .destructive) { ClipStore.shared.clearAll() }
                     }
             }
 
-            Section("Sistem") {
-                Toggle("Buka otomatis saat login", isOn: $launchAtLogin)
+            Section("System") {
+                Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
                         catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
@@ -174,17 +179,17 @@ struct SettingsView: View {
                 HStack {
                     Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(trusted ? .green : .orange)
-                    Text(trusted ? "Auto-paste aktif" : "Auto-paste butuh izin Accessibility")
+                    Text(trusted ? "Auto-paste enabled" : "Auto-paste needs Accessibility permission")
                     Spacer()
                     if !trusted {
-                        Button("Beri izin") {
+                        Button("Grant access") {
                             let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
                             _ = AXIsProcessTrustedWithOptions(opts)
                         }
                     }
                 }
                 if !trusted {
-                    Text("Tanpa izin ini, item tetap disalin ke clipboard — tinggal tekan ⌘V sendiri.")
+                    Text("Without it, the item is still copied to your clipboard — just press ⌘V yourself.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
