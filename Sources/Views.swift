@@ -9,6 +9,7 @@ struct PopupView: View {
     @ObservedObject var store = ClipStore.shared
     var onChoose: (ClipItem) -> Void
     var onClose: () -> Void
+    var onSettings: () -> Void = {}
 
     @State private var query = ""
     @State private var selection: UUID?
@@ -32,6 +33,10 @@ struct PopupView: View {
                     .onKeyPress(.upArrow) { move(-1); return .handled }
                     .onKeyPress(.return) { chooseSelected(); return .handled }
                     .onKeyPress(.escape) { onClose(); return .handled }
+                    .onKeyPress(characters: CharacterSet(charactersIn: ","), phases: .down) { press in
+                        guard press.modifiers.contains(.command) else { return .ignored }
+                        onSettings(); return .handled
+                    }
             }
             .padding(12)
             Divider()
@@ -69,8 +74,14 @@ struct PopupView: View {
                 Text("↑↓ select").font(.caption).foregroundStyle(.secondary)
                 Text("↩ paste").font(.caption).foregroundStyle(.secondary)
                 Text("esc close").font(.caption).foregroundStyle(.secondary)
+                Text("⌘, settings").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(store.items.count) items").font(.caption).foregroundStyle(.secondary)
+                Button(action: onSettings) {
+                    Image(systemName: "gearshape").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Settings (⌘,)")
             }
             .padding(.horizontal, 12).padding(.vertical, 7)
         }

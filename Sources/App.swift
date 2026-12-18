@@ -96,7 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let size = NSSize(width: 480, height: 540)
         let p = FloatingPanel(size: size)
         let view = PopupView(onChoose: { [weak self] item in self?.choose(item) },
-                             onClose: { [weak self] in self?.closePanel() })
+                             onClose: { [weak self] in self?.closePanel() },
+                             onSettings: { [weak self] in self?.closePanel(); self?.openSettings() })
         let host = NSHostingView(rootView: view)
         host.frame = NSRect(origin: .zero, size: size)
         p.contentView = host
