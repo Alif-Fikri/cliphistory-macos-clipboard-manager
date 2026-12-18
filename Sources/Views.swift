@@ -231,10 +231,19 @@ struct SettingsView: View {
                 HStack {
                     Text("Keep up to").font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Text("\(maxItems) items").monospacedDigit().foregroundStyle(.secondary)
+                    TextField("", value: $maxItems, format: .number.grouping(.never))
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .frame(width: 64)
+                        .onSubmit { maxItems = min(max(maxItems, 20), 2000) }
+                    Text("items").foregroundStyle(.secondary)
                     Stepper("", value: $maxItems, in: 20...2000, step: 20)
                         .labelsHidden()
-                        .onChange(of: maxItems) { _, v in UserDefaults.standard.set(v, forKey: "maxItems") }
+                        .onChange(of: maxItems) { _, v in
+                            let c = min(max(v, 20), 2000)
+                            if c != v { maxItems = c } else { UserDefaults.standard.set(c, forKey: "maxItems") }
+                        }
                 }
                 Divider().padding(.vertical, 11)
                 HStack {
