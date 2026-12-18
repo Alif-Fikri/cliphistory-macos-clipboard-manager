@@ -150,7 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if recording { self?.hotKey.unregister() } else { self?.registerHotKey() }
             })
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = "ClipHistory Settings"
+            w.title = "Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()

@@ -149,47 +149,148 @@ struct PopupView: View {
 
 // MARK: - Settings
 
+struct KeyCap: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .frame(minWidth: 30, minHeight: 30)
+            .padding(.horizontal, text.count > 1 ? 8 : 0)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .controlColor)))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.12)))
+            .shadow(color: .black.opacity(0.18), radius: 0, x: 0, y: 1)
+    }
+}
+
+struct Card<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 6)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.05)))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.08)))
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var prefs = Prefs.shared
     var onRecordingChanged: (Bool) -> Void
 
     @State private var recording = false
     @State private var monitor: Any?
+    @State private var hint: String?
     @State private var maxItems = ClipStore.shared.maxItems
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var confirmClear = false
 
+    private var version: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+    }
+
     var body: some View {
-        Form {
-            Section("Shortcut") {
-                HStack {
-                    Text("Open clipboard history")
-                    Spacer()
-                    Button(recording ? "Press new shortcut… (esc to cancel)" : prefs.display) { toggleRecording() }
-                        .frame(minWidth: 180)
+        VStack(spacing: 20) {
+            header
+
+            Card(title: "Shortcut") {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Open clipboard history").font(.system(size: 13, weight: .medium))
+                        Text(hint ?? "Click the keys, then press a new combination.")
+                            .font(.caption)
+                            .foregroundStyle(hint == nil ? Color.secondary : Color.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Button(action: toggleRecording) {
+                        if recording {
+                            Text("Press keys…")
+                                .font(.system(size: 13, weight: .medium))
+                                .padding(.horizontal, 12).frame(height: 30)
+                                .background(RoundedRectangle(cornerRadius: 7).fill(Color.accentColor.opacity(0.15)))
+                                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: 1.5))
+                        } else {
+                            HStack(spacing: 4) {
+                                ForEach(Array(prefs.parts.enumerated()), id: \.offset) { _, p in KeyCap(text: p) }
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help("Click to change the shortcut")
                 }
-                Text("Must include at least one of ⌘, ⌃ or ⌥.").font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("History") {
-                Stepper("Keep up to \(maxItems) items", value: $maxItems, in: 20...2000, step: 20)
-                    .onChange(of: maxItems) { _, v in UserDefaults.standard.set(v, forKey: "maxItems") }
-                Button("Clear all history (keeps pinned)…", role: .destructive) { confirmClear = true }
-                    .confirmationDialog("Clear all history?", isPresented: $confirmClear) {
-                        Button("Clear", role: .destructive) { ClipStore.shared.clearAll() }
+            Card(title: "History") {
+                HStack {
+                    Text("Keep up to").font(.system(size: 13, weight: .medium))
+                    Spacer()
+                    Text("\(maxItems) items").monospacedDigit().foregroundStyle(.secondary)
+                    Stepper("", value: $maxItems, in: 20...2000, step: 20)
+                        .labelsHidden()
+                        .onChange(of: maxItems) { _, v in UserDefaults.standard.set(v, forKey: "maxItems") }
+                }
+                Divider().padding(.vertical, 11)
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Clear history").font(.system(size: 13, weight: .medium))
+                        Text("Pinned items are kept.").font(.caption).foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    Button("Clear…", role: .destructive) { confirmClear = true }
+                        .confirmationDialog("Clear all history?", isPresented: $confirmClear) {
+                            Button("Clear", role: .destructive) { ClipStore.shared.clearAll() }
+                        } message: { Text("Pinned items will stay.") }
+                }
             }
 
-            Section("System") {
-                Toggle("Launch at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, on in
-                        do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
-                        catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
-                    }
+            Card(title: "General") {
+                Toggle(isOn: $launchAtLogin) {
+                    Text("Launch at login").font(.system(size: 13, weight: .medium))
+                }
+                .toggleStyle(.switch)
+                .onChange(of: launchAtLogin) { _, on in
+                    do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+                    catch { launchAtLogin = SMAppService.mainApp.status == .enabled }
+                }
             }
+
+            HStack {
+                Link("GitHub", destination: URL(string: "https://github.com/Alif-Fikri/cliphistory-macos-clipboard-manager")!)
+                Spacer()
+                Text("Open source · MIT License")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
         }
-        .formStyle(.grouped)
-        .frame(width: 460, height: 340)
+        .padding(22)
+        .frame(width: 480)
+    }
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(LinearGradient(colors: [.blue, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Image(systemName: "doc.on.clipboard")
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ClipHistory").font(.title2.weight(.semibold))
+                Text("Version \(version) · Clipboard manager for macOS")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
     }
 
     private func toggleRecording() {
@@ -198,13 +299,18 @@ struct SettingsView: View {
 
     private func startRecording() {
         recording = true
+        hint = nil
         onRecordingChanged(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == 53 { stopRecording(); return nil }   // esc
             let mods = Prefs.carbonModifiers(from: event.modifierFlags)
-            let needed = UInt32(cmdKey | controlKey | optionKey)
-            guard mods & needed != 0 else { NSSound.beep(); return nil }
-            prefs.set(keyCode: UInt32(event.keyCode), modifiers: mods, label: Prefs.label(for: event))
+            let code = UInt32(event.keyCode)
+            guard Prefs.isValid(keyCode: code, modifiers: mods) else {
+                NSSound.beep()
+                hint = "Use ⌘⇧, ⌥ or ⌃ with a key (plain ⌘ shortcuts like ⌘V are reserved)."
+                return nil
+            }
+            prefs.set(keyCode: code, modifiers: mods, label: Prefs.label(for: event))
             stopRecording()
             return nil
         }

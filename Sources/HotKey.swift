@@ -51,6 +51,21 @@ final class Prefs: ObservableObject {
             modifiers = UInt32(cmdKey | shiftKey)
             keyLabel = "V"
         }
+        // Reset unsafe saved shortcuts (e.g. plain ⌘V would hijack paste everywhere)
+        if !Prefs.isValid(keyCode: keyCode, modifiers: modifiers) {
+            set(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(cmdKey | shiftKey), label: "V")
+        }
+    }
+
+    private static let functionKeys: Set<UInt32> = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
+
+    /// A global shortcut is safe if it can't collide with everyday ⌘C/⌘V/⌘A style keys.
+    static func isValid(keyCode: UInt32, modifiers: UInt32) -> Bool {
+        if functionKeys.contains(keyCode) { return true }
+        let cmd = modifiers & UInt32(cmdKey) != 0
+        let shift = modifiers & UInt32(shiftKey) != 0
+        let optOrCtrl = modifiers & UInt32(optionKey | controlKey) != 0
+        return optOrCtrl || (cmd && shift)
     }
 
     func set(keyCode: UInt32, modifiers: UInt32, label: String) {
@@ -63,14 +78,17 @@ final class Prefs: ObservableObject {
         d.set(label, forKey: "hk.label")
     }
 
-    var display: String {
-        var s = ""
-        if modifiers & UInt32(controlKey) != 0 { s += "⌃" }
-        if modifiers & UInt32(optionKey) != 0 { s += "⌥" }
-        if modifiers & UInt32(shiftKey) != 0 { s += "⇧" }
-        if modifiers & UInt32(cmdKey) != 0 { s += "⌘" }
-        return s + keyLabel
+    var parts: [String] {
+        var p: [String] = []
+        if modifiers & UInt32(controlKey) != 0 { p.append("⌃") }
+        if modifiers & UInt32(optionKey) != 0 { p.append("⌥") }
+        if modifiers & UInt32(shiftKey) != 0 { p.append("⇧") }
+        if modifiers & UInt32(cmdKey) != 0 { p.append("⌘") }
+        p.append(keyLabel)
+        return p
     }
+
+    var display: String { parts.joined() }
 
     static func carbonModifiers(from f: NSEvent.ModifierFlags) -> UInt32 {
         var m: UInt32 = 0
